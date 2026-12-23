@@ -3,7 +3,7 @@ module github.com/skiffos/skiff-core
 go 1.27.3
 
 require (
-	github.com/aperturerobotics/cli v1.1.0
+	github.com/aperturerobotics/cli v1.2.0
 	github.com/aperturerobotics/fsnotify v1.9.1-0.20261007093243-45a75ed654f0
 	github.com/docker/cli v29.9.2+incompatible
 	github.com/go-git/go-git/v5 v5.19.3
