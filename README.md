@@ -153,7 +153,7 @@ Each entry under `users` defines a system user and how their SSH sessions are ha
     *   `allowEmptyPassword` (`bool`, optional): If `true`, allows an empty password (insecure). Defaults to `false`.
     *   `locked` (`bool`, optional): If `true`, the user account will be locked. Defaults to `false`.
 *   `containerUser` (`string`, optional): The username to use inside the container when an SSH session starts.
-*   `containerShell` (`list[string]`, optional): The shell and its arguments to execute inside the container (e.g., `["/bin/bash"]`).
+*   `containerShell` (`list[string]`, optional): The shell and its arguments to execute inside the container (e.g., `["/bin/bash"]`). It runs every SSH command with `-c`, including SFTP file transfers.
 *   `createContainerUser` (`bool`, optional): If `true`, attempt to create the `containerUser` inside the container if it doesn't exist. Defaults to `false`.
 
 ---

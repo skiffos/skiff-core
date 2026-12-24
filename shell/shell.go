@@ -163,25 +163,32 @@ fi
 echo "skiff-core: no sftp-server found in container" >&2
 exit 127`
 
-func buildSSHSubsystemCmd(inputCmd string) ([]string, bool, error) {
+// buildSSHSubsystemCmd returns the shell command that runs the container's own
+// sftp-server when inputCmd is the host sshd's sftp subsystem, and false for any
+// other command.
+func buildSSHSubsystemCmd(inputCmd string) (string, bool) {
+	// Leave a command that does not split into words, such as a script with a
+	// here-document, to the user's shell.
 	inputArgv, err := shellquote.Split(inputCmd)
-	if err != nil {
-		return nil, false, err
-	}
-	if len(inputArgv) == 0 {
-		return nil, false, nil
+	if err != nil || len(inputArgv) == 0 {
+		return "", false
 	}
 
 	switch path.Base(inputArgv[0]) {
 	case "sftp-server", "internal-sftp":
 		targetCmd := []string{"/bin/sh", "-c", sftpServerShim, path.Base(inputArgv[0])}
 		targetCmd = append(targetCmd, inputArgv[1:]...)
-		return targetCmd, true, nil
+		return "exec " + shellquote.Join(targetCmd...), true
 	default:
-		return nil, false, nil
+		return "", false
 	}
 }
 
+// buildTargetCmd returns the command to run in the container for inputCmd, or
+// the user's shell when inputCmd is empty. The user's configured shell runs
+// every SSH command, including the sftp subsystem, as sshd does with a login
+// shell. A shell that checks logins or changes user therefore applies to file
+// transfers too.
 func (s *Shell) buildTargetCmd(
 	userConfig *config.ConfigUserShell,
 	inputCmd string,
@@ -194,12 +201,8 @@ func (s *Shell) buildTargetCmd(
 	}
 
 	if inputCmd != "" {
-		subsystemCmd, subsystem, err := buildSSHSubsystemCmd(inputCmd)
-		if err != nil {
-			return nil, errors.Wrap(err, "parse SSH command")
-		}
-		if subsystem {
-			return subsystemCmd, nil
+		if subsystemCmd, ok := buildSSHSubsystemCmd(inputCmd); ok {
+			inputCmd, execWithShell = subsystemCmd, true
 		}
 
 		if execWithShell {
@@ -208,6 +211,7 @@ func (s *Shell) buildTargetCmd(
 			targetCmd[len(targetCmd)-2] = "-c"
 			targetCmd[len(targetCmd)-1] = inputCmd
 		} else {
+			var err error
 			targetCmd, err = shellquote.Split(inputCmd)
 			if err != nil {
 				return nil, errors.Wrap(err, "parse command")
